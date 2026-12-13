@@ -157,6 +157,24 @@ dialog::backdrop{background:#0009}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--surface);padding:var(--s3) var(--s5);border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:all var(--dur) var(--ease)}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .mono{font:13px/1.5 ui-monospace,Menlo,monospace}
+
+/* iPad fit + touch robustness */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:700px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{gap:var(--s4);padding:var(--s4)}
+.card{padding:var(--s4)}
+.field{margin-bottom:var(--s4)}
+.ringwrap{width:min(100%,260px,32vh);height:auto}
+.ringwrap::before{content:"";display:block;padding-top:100%}
+.ringwrap svg{position:absolute;inset:0}
+.ringbtn .num{font-size:clamp(40px,7vh,64px)}
+.tile .val{font-size:clamp(28px,4.5vh,40px)}
+.scale button{min-height:52px;font-size:13px;padding:0 2px}
+.scale button[aria-pressed=true]{transform:none}
+textarea.input{min-height:64px}
+#todayCard{display:none}
 </style>
 </head>
 <body>
@@ -218,7 +236,7 @@ dialog::backdrop{background:#0009}
       <div class="acts" style="margin-top:var(--s2);justify-content:space-between"><button class="btn btn-ghost" id="reset" type="button">Temizle</button><button class="btn btn-danger" id="del" type="button" hidden>Sil</button></div>
     </div>
   </div>
-  <div class="card" style="margin-top:var(--s5)"><h2>Bugün</h2><div class="list" id="today"></div></div>
+  <div class="card" id="todayCard" style="margin-top:var(--s5)"><h2>Bugün</h2><div class="list" id="today"></div></div>
 </section>
 
 <section class="view" id="v-hist">
@@ -302,10 +320,10 @@ $('tBtn').addEventListener('click',()=>{
 
 /* form */
 function setSeg(k,v){sel[k]=String(v);for(const b of $(k).children)b.setAttribute('aria-pressed',k==='rating'?Number(b.dataset.val)<=Number(v):b.dataset.val===String(v))}
-for(const k of ['basket','taste','rating'])$(k).addEventListener('click',e=>{const b=e.target.closest('button');if(b){setSeg(k,b.dataset.val);hint()}});
-document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{
+for(const k of ['basket','taste','rating'])for(const b of $(k).querySelectorAll('button')){b.type='button';b.addEventListener('click',ev=>{ev.preventDefault();setSeg(k,b.dataset.val);hint()})}
+document.querySelectorAll('[data-s]').forEach(b=>{b.type='button';b.addEventListener('click',ev=>{ev.preventDefault();
   const f=$(b.dataset.s),d=parseFloat(b.dataset.d),v=(num(f.value)??0)+d;
-  f.value=Math.abs(d)<1?v.toFixed(1):Math.round(v);update()}));
+  f.value=Math.abs(d)<1?v.toFixed(1):Math.round(v);update()})});
 for(const id of ['dose','yield','grind','burr'])$(id).addEventListener('input',update);
 function update(){const d=num($('dose').value),y=num($('yield').value);$('ratio').textContent=d&&y?'1:'+(y/d).toFixed(1):'–';hint()}
 $('bean').addEventListener('change',()=>{if(editId)return;const last=[...shots].filter(s=>s.bean===$('bean').value.trim()).sort((a,b)=>b.ts-a.ts)[0];if(last)fill(last,false)});
