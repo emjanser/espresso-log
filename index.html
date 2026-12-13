@@ -337,7 +337,7 @@ function dayMd(k,list){
   const r=s=>s.dose&&s.yield?(s.yield/s.dose).toFixed(1):'';
   const cell=v=>String(v??'').replace(/\|/g,'\\|').replace(/\n/g,' ');
   const bs=[...new Set(list.map(s=>s.bean))];
-  let md='---\ntype: espresso-gunluk\ndate: '+k+'\nmachine: Barista Express\nshots: '+list.length+'\nbeans: ['+bs.map(b=>'"'+b.replace(/"/g,'')+'"').join(', ')+']\n---\n\n# Espresso · '+k+'\n\n';
+  let md='---\ntype: espresso-gunluk\ndate: '+k+'\nmachine: Barista Express\nshots: '+list.length+'\ndoz_toplam: '+Math.round(list.reduce((a,s)=>a+(+s.dose||0),0)*10)/10+'\nbeans: ['+bs.map(b=>'"'+b.replace(/"/g,'')+'"').join(', ')+']\n---\n\n# Espresso · '+k+'\n\n';
   md+='| Saat | Çekirdek | Doz | Verim | Oran | Süre | Öğütme | Burr | Sepet | Tat | Puan |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
   md+=list.map(s=>'| '+hm(s.ts)+' | '+cell(s.bean)+' | '+cell(s.dose)+' g | '+cell(s.yield)+' g | 1:'+r(s)+' | '+(s.time!=null?cell(s.time)+' s':'')+' | '+cell(s.grind)+' | '+cell(s.burr)+' | '+cell(s.basket)+' | '+(tasteTxt[s.taste]||'')+' | '+'★'.repeat(s.rating||0)+' |').join('\n')+'\n';
   const withNotes=list.filter(s=>s.notes);
