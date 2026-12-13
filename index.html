@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espresso log</title>
+<meta name="claude:search" content="Tablet için espresso shot günlüğü: halka şeklinde shot zamanlayıcısı, doz ve verim ayarı, otomatik oran, ekşi-acı tat skalası, yıldız puan ve tat notları. Öğütme, iç burr, sepet ve kavrum tarihi detaylarda; gün gün geçmiş, çekirdek başına tuning ve Markdown/CSV dışa aktarma içerir. Koyu espresso paneli ve krema vurgularıyla bir kahve dial-in aracı.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Espresso">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Design tokens ===== */
+:root{color-scheme:light dark;
+/* color: neutrals (light; dark below) */
+--surface:#faf7f3;--surface-2:#ffffff;--surface-3:#f1ebe4;--ink:#1d1813;--ink-2:#6f645a;--line:#e7dfd6;
+/* color: instrument panel (same in both themes) */
+--panel:#1b1411;--panel-2:#2a201b;--panel-ink:#f6ece2;--panel-ink-2:#b5a393;
+/* color: brand + semantic */
+--crema:#d39a5c;--crema-ink:#1b1411;--target:#3aa68f;--sour:#e2b43c;--sour-2:#e9cd73;--bal:#3aa68f;--bit-1:#b86a43;--bit-2:#7c3b25;--danger:#d24b3e;
+/* type */
+--f:Manrope,system-ui,sans-serif;--t-xs:13px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:28px;--t-num:44px;--t-hero:72px;
+/* space */
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+/* radius, size, motion */
+--r1:12px;--r2:20px;--r3:28px;--tap:56px;--ease:cubic-bezier(.2,.7,.2,1);--dur:.18s}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--surface:#12100e;--surface-2:#1c1916;--surface-3:#26221e;--ink:#f4eee8;--ink-2:#a99d91;--line:#2f2a25;}}
+:root[data-theme=dark]{color-scheme:dark;--surface:#12100e;--surface-2:#1c1916;--surface-3:#26221e;--ink:#f4eee8;--ink-2:#a99d91;--line:#2f2a25;}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--surface);color:var(--ink);font:500 var(--t-m)/1.5 var(--f);overflow-x:hidden;overflow-x:clip;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--crema);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== Layout ===== */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;max-width:1240px;margin:auto;padding:var(--s4) clamp(16px,3vw,32px)}
+.brand{display:flex;align-items:baseline;gap:var(--s3)}
+h1{margin:0;font-size:var(--t-xl);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+#status{font-size:var(--t-xs);color:var(--ink-2)}
+main{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,32px) 48px}
+.view{display:none}.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s5);align-items:start}
+@media(max-width:880px){.split{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:var(--t-l);font-weight:800;margin:0 0 var(--s3);letter-spacing:-.01em}
+
+/* ===== Components ===== */
+/* Tabs: segmented control */
+.tabs{display:flex;background:var(--surface-3);border-radius:999px;padding:4px;gap:2px;overflow-x:auto}
+.tabs button{border:0;background:none;border-radius:999px;padding:0 var(--s4);min-height:44px;font-weight:700;font-size:var(--t-s);color:var(--ink-2);cursor:pointer;flex:none;transition:background var(--dur) var(--ease)}
+.tabs button[aria-selected=true]{background:var(--surface-2);color:var(--ink);box-shadow:0 1px 3px #0002}
+
+/* Surface card */
+.card{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r3);padding:var(--s5)}
+
+/* Field label */
+.lbl{display:block;font-size:var(--t-xs);font-weight:700;color:var(--ink-2);margin-bottom:var(--s2)}
+.field{margin-bottom:var(--s5)}
+
+/* Inputs */
+.input{width:100%;min-height:var(--tap);border-radius:var(--r1);border:1px solid var(--line);background:var(--surface);padding:0 var(--s4);font-size:var(--t-m)}
+textarea.input{padding:var(--s3) var(--s4);min-height:96px;resize:vertical}
+
+/* Buttons */
+.btn{min-height:var(--tap);border-radius:var(--r1);border:1px solid var(--line);background:var(--surface-2);padding:0 var(--s5);font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform var(--dur) var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:var(--ink);color:var(--surface);border-color:var(--ink);width:100%;font-size:var(--t-l)}
+.btn-ghost{background:none;border-color:transparent;color:var(--ink-2)}
+.btn-danger{background:none;color:var(--danger);border-color:transparent}
+
+/* Instrument panel */
+.panel{background:var(--panel);color:var(--panel-ink);border-radius:var(--r3);padding:var(--s5);display:grid;gap:var(--s5)}
+.panel .input{background:var(--panel-2);border-color:#3a2e27;color:var(--panel-ink)}
+.panel .input::placeholder{color:var(--panel-ink-2)}
+.panel .lbl{color:var(--panel-ink-2)}
+.ringwrap{position:relative;width:min(100%,340px);aspect-ratio:1;margin:auto}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringbtn{position:absolute;inset:14%;border-radius:50%;border:0;background:none;color:var(--panel-ink);cursor:pointer;display:grid;place-content:center;gap:2px;touch-action:manipulation}
+.ringbtn .num{font-size:var(--t-hero);font-weight:800;letter-spacing:-.03em;line-height:1}
+.ringbtn .cue{font-size:var(--t-s);font-weight:700;color:var(--crema)}
+.ringbtn.run .cue{color:var(--panel-ink-2)}
+#arc{transition:stroke var(--dur)}
+
+/* Stepper tile */
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--s3);align-items:stretch}
+.tile{background:var(--panel-2);border-radius:var(--r2);padding:var(--s3);text-align:center}
+.tile .val{display:block;width:100%;background:none;border:0;text-align:center;font-size:var(--t-num);font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--panel-ink);padding:0}
+.tile .unit{font-size:var(--t-xs);color:var(--panel-ink-2);font-weight:700}
+.tile .pm{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s2)}
+.tile .pm button{min-height:48px;border-radius:var(--r1);border:0;background:#3a2e27;color:var(--panel-ink);font-size:var(--t-l);font-weight:800;cursor:pointer;touch-action:manipulation}
+.tile .pm button:active{background:var(--crema);color:var(--crema-ink)}
+.ratio{display:grid;place-content:center;text-align:center;padding:0 var(--s2)}
+.ratio b{font-size:var(--t-xl);font-weight:800;color:var(--crema)}
+.ratio span{font-size:var(--t-xs);color:var(--panel-ink-2);font-weight:700}
+
+/* Taste scale */
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{min-height:var(--tap);border:0;border-radius:var(--r1);font-weight:700;font-size:var(--t-s);cursor:pointer;background:var(--surface-3);color:var(--ink-2);position:relative;transition:transform var(--dur) var(--ease)}
+.scale button::before{content:"";position:absolute;left:10px;right:10px;top:6px;height:4px;border-radius:2px;background:var(--c)}
+.scale button[aria-pressed=true]{background:var(--c);color:#1b1411;transform:translateY(-2px)}
+.scale button[aria-pressed=true]::before{display:none}
+
+/* Stars */
+.stars{display:flex;gap:var(--s2)}
+.stars button{width:var(--tap);height:var(--tap);border:0;border-radius:var(--r1);background:var(--surface-3);font-size:26px;color:var(--line);cursor:pointer}
+.stars button[aria-pressed=true]{color:var(--crema)}
+
+/* Chips (basket) */
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chips button{min-height:48px;padding:0 var(--s4);border-radius:999px;border:1px solid var(--line);background:none;font-weight:700;font-size:var(--t-s);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+/* Small stepper (details) */
+.mini{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;align-items:center}
+.mini button{min-height:48px;border-radius:var(--r1);border:1px solid var(--line);background:var(--surface);font-size:var(--t-l);font-weight:800;cursor:pointer}
+.mini input{text-align:center;font-size:var(--t-l);font-weight:800;padding:0}
+
+/* Disclosure */
+details.more{border-top:1px solid var(--line);margin-bottom:var(--s4)}
+details.more summary{list-style:none;cursor:pointer;min-height:var(--tap);display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--ink-2)}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font-size:var(--t-l)}
+details.more[open] summary::after{content:"−"}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s4);margin-bottom:var(--s4)}
+
+/* Inline hint */
+.hint{font-size:var(--t-s);color:var(--ink-2);margin:0 0 var(--s4);display:flex;gap:var(--s2)}
+.hint::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--target);margin-top:7px}
+
+/* Shot list item */
+.list{display:grid}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) 0;border:0;border-bottom:1px solid var(--line);cursor:pointer;background:none;text-align:start;width:100%}
+.item:last-child{border-bottom:0}
+.sw{width:10px;height:40px;border-radius:5px}
+.item b{font-weight:800;display:block}
+.item small{display:block;color:var(--ink-2);font-size:var(--t-xs)}
+.item .r{font-weight:800;color:var(--crema)}
+.empty{color:var(--ink-2);padding:var(--s4) 0;font-size:var(--t-s)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:var(--s5) 0 var(--s1);font-size:var(--t-m);font-weight:800}
+.dayh span{font-size:var(--t-xs);color:var(--ink-2)}
+
+/* Tuning */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s3);margin-bottom:var(--s5)}
+.kpi{background:var(--surface-3);border-radius:var(--r2);padding:var(--s4)}
+.kpi b{display:block;font-size:var(--t-xl);font-weight:800;letter-spacing:-.02em}
+.kpi span{font-size:var(--t-xs);color:var(--ink-2);font-weight:700}
+.bars .b{display:grid;grid-template-columns:64px minmax(0,1fr) 48px;gap:var(--s3);align-items:center;font-size:var(--t-s);margin:6px 0}
+.track{position:relative;height:20px;background:var(--surface-3);border-radius:6px;overflow:hidden}
+.band{position:absolute;top:0;bottom:0;background:rgba(58,166,143,.25)}
+.fill{position:absolute;left:0;top:5px;bottom:5px;border-radius:4px}
+.select{appearance:none;-webkit-appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center}
+
+/* Dialog + toast */
+dialog{border:0;border-radius:var(--r2);padding:var(--s5);background:var(--surface-2);color:var(--ink);max-width:360px}
+dialog::backdrop{background:#0009}
+.acts{display:flex;gap:var(--s2);flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:var(--ink);color:var(--surface);padding:var(--s3) var(--s5);border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:all var(--dur) var(--ease)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.mono{font:13px/1.5 ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand"><h1>Espresso log</h1><span id="status"></span></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="new" aria-selected="true">Shot</button>
+    <button role="tab" data-v="hist" aria-selected="false">Geçmiş</button>
+    <button role="tab" data-v="tune" aria-selected="false">Tuning</button>
+    <button role="tab" data-v="exp" aria-selected="false">Aktar</button>
+  </div>
+</div>
+<main>
+<section class="view on" id="v-new">
+  <div class="split">
+    <div class="panel">
+      <div><label class="lbl" for="bean" id="formTitle">Çekirdek</label><input class="input" id="bean" list="beanList" placeholder="Çekirdek seç ya da yaz" autocomplete="off"></div>
+      <datalist id="beanList"></datalist>
+      <div class="ringwrap">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="#2a201b" stroke-width="12"/>
+          <circle id="band" cx="100" cy="100" r="90" fill="none" stroke="#3aa68f55" stroke-width="12"/>
+          <circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="#d39a5c" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 999"/>
+        </svg>
+        <button class="ringbtn" id="tBtn" type="button" aria-label="Zamanlayıcı"><span class="num" id="tDisp">0.0</span><span class="cue" id="tCue">Başlat</span></button>
+      </div>
+      <div class="tiles">
+        <div class="tile"><input class="val" id="dose" inputmode="decimal" value="18.0" aria-label="Doz gram"><span class="unit">doz · g</span>
+          <div class="pm"><button data-s="dose" data-d="-0.1" aria-label="Doz azalt">−</button><button data-s="dose" data-d="0.1" aria-label="Doz artır">+</button></div></div>
+        <div class="ratio"><b id="ratio">1:2.0</b><span>oran</span></div>
+        <div class="tile"><input class="val" id="yield" inputmode="decimal" value="36" aria-label="Verim gram"><span class="unit">verim · g</span>
+          <div class="pm"><button data-s="yield" data-d="-1" aria-label="Verim azalt">−</button><button data-s="yield" data-d="1" aria-label="Verim artır">+</button></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <span class="lbl">Tat</span>
+        <div class="scale" id="taste">
+          <button data-val="-2" style="--c:var(--sour)">Çok ekşi</button><button data-val="-1" style="--c:var(--sour-2)">Ekşi</button><button data-val="0" style="--c:var(--bal)">Dengeli</button><button data-val="1" style="--c:var(--bit-1)">Acı</button><button data-val="2" style="--c:var(--bit-2)">Çok acı</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Puan</span>
+        <div class="stars" id="rating"><button data-val="1" aria-label="1 yıldız">★</button><button data-val="2" aria-label="2 yıldız">★</button><button data-val="3" aria-label="3 yıldız">★</button><button data-val="4" aria-label="4 yıldız">★</button><button data-val="5" aria-label="5 yıldız">★</button></div>
+      </div>
+      <div class="field"><label class="lbl" for="notes">Tat notları</label><textarea class="input" id="notes" placeholder="çikolata, narenciye, gövde…"></textarea></div>
+      <details class="more">
+        <summary>Detaylar</summary>
+        <div class="row2">
+          <div><label class="lbl" for="grind">Öğütme (1–16)</label><div class="mini"><button data-s="grind" data-d="-1" aria-label="İncelt">−</button><input class="input" id="grind" inputmode="numeric" value="8"><button data-s="grind" data-d="1" aria-label="Kalınlaştır">+</button></div></div>
+          <div><label class="lbl" for="burr">İç burr</label><div class="mini"><button data-s="burr" data-d="-1" aria-label="Azalt">−</button><input class="input" id="burr" inputmode="numeric" value="5"><button data-s="burr" data-d="1" aria-label="Artır">+</button></div></div>
+        </div>
+        <div class="field"><span class="lbl">Sepet</span><div class="chips" id="basket"><button data-val="Çift">Çift</button><button data-val="Tek">Tek</button><button data-val="Çift basınçlı">Çift basınçlı</button><button data-val="Tek basınçlı">Tek basınçlı</button></div></div>
+        <div class="field"><label class="lbl" for="roast">Kavrum tarihi</label><input class="input" id="roast" type="date"></div>
+      </details>
+      <p class="hint" id="liveHint"></p>
+      <button class="btn btn-pri" id="save" type="button">Kaydet</button>
+      <div class="acts" style="margin-top:var(--s2);justify-content:space-between"><button class="btn btn-ghost" id="reset" type="button">Temizle</button><button class="btn btn-danger" id="del" type="button" hidden>Sil</button></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:var(--s5)"><h2>Bugün</h2><div class="list" id="today"></div></div>
+</section>
+
+<section class="view" id="v-hist">
+  <div class="card">
+    <div class="row2"><div><label class="lbl" for="hBean">Çekirdek</label><select class="input select" id="hBean"></select></div><div><label class="lbl" for="hQ">Ara</label><input class="input" id="hQ" placeholder="not ya da çekirdek"></div></div>
+    <div id="hist"></div>
+  </div>
+</section>
+
+<section class="view" id="v-tune">
+  <div class="card">
+    <div class="row2"><div><label class="lbl" for="tBean">Çekirdek</label><select class="input select" id="tBean"></select></div></div>
+    <div id="tune"></div>
+  </div>
+</section>
+
+<section class="view" id="v-exp">
+  <div class="split">
+    <div class="card">
+      <h2>Obsidian'a aktar</h2>
+      <div class="row2"><div><label class="lbl" for="eBean">Çekirdek</label><select class="input select" id="eBean"></select></div><div><label class="lbl" for="eFmt">Biçim</label><select class="input select" id="eFmt"><option value="md">Markdown</option><option value="csv">CSV</option><option value="json">JSON yedek</option></select></div></div>
+      <button class="btn btn-pri" id="copy" type="button" style="margin-bottom:var(--s4)">Kopyala</button>
+      <textarea class="input mono" id="out" readonly style="min-height:320px"></textarea>
+    </div>
+    <div class="card">
+      <h2>Yedekten geri yükle</h2>
+      <p class="hint">Veriler sadece bu iPad'de duruyor. Ara sıra JSON yedeği alıp Obsidian'a yapıştır.</p>
+      <p class="hint">JSON yedeğini yapıştır. Aynı shot'lar güncellenir, yeniler eklenir.</p>
+      <textarea class="input mono" id="imp" style="min-height:200px;margin-bottom:var(--s4)"></textarea>
+      <button class="btn" id="doImp" type="button">İçe aktar</button>
+    </div>
+  </div>
+</section>
+</main>
+<dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="acts"><button class="btn btn-danger" id="dlgOk">Sil</button><button class="btn" id="dlgNo">Vazgeç</button></div></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='espresso-shots-v1';
+let shots=[],db=null,mode='local',editId=null,curTime=null;
+const sel={basket:'Çift',taste:'0',rating:'3'};
+const tasteTxt={'-2':'Çok ekşi','-1':'Ekşi','0':'Dengeli','1':'Acı','2':'Çok acı'};
+const tasteCol={'-2':'var(--sour)','-1':'var(--sour-2)','0':'var(--bal)','1':'var(--bit-1)','2':'var(--bit-2)'};
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const fmtDay=k=>new Date(k+'T12:00').toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+function status(){$('status').textContent=shots.length+' shot · bu cihazda'}
+
+/* storage */
+function loadLocal(){try{shots=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){shots=[]}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(shots))}catch(e){}}
+async function put(s){
+  const i=shots.findIndex(x=>x.id===s.id);if(i>=0)shots[i]=s;else shots.push(s);
+  saveLocal();renderAll();
+  if(db){try{await db.collection('shots').doc(s.id).set(s)}catch(e){toast('Bulut kaydı başarısız, cihazda tutuldu')}}
+}
+async function remove(id){
+  shots=shots.filter(x=>x.id!==id);saveLocal();renderAll();
+  if(db){try{await db.collection('shots').doc(id).delete()}catch(e){toast('Bulutta silinemedi')}}
+}
+
+/* ring timer */
+const C=2*Math.PI*90,MAX=40;
+$('band').setAttribute('stroke-dasharray',`${C*5/MAX} ${C}`);$('band').setAttribute('stroke-dashoffset',-C*25/MAX);
+function drawRing(s){
+  $('tDisp').textContent=s==null?'0.0':s.toFixed(1);
+  const f=Math.min((s||0)/MAX,1);$('arc').setAttribute('stroke-dasharray',`${C*f} ${C}`);
+  $('arc').setAttribute('stroke',s==null||s<25?'#d39a5c':s<=30?'#3aa68f':'#b86a43');
+}
+let t0=0,tRun=null;
+function stopT(){clearInterval(tRun);tRun=null;$('tBtn').classList.remove('run');$('tCue').textContent=curTime!=null?'Tekrar başlat':'Başlat'}
+$('tBtn').addEventListener('click',()=>{
+  if(tRun){curTime=Math.round((Date.now()-t0)/100)/10;stopT();drawRing(curTime);hint();return}
+  t0=Date.now();$('tBtn').classList.add('run');$('tCue').textContent='Durdur';
+  tRun=setInterval(()=>drawRing((Date.now()-t0)/1000),100)});
+
+/* form */
+function setSeg(k,v){sel[k]=String(v);for(const b of $(k).children)b.setAttribute('aria-pressed',k==='rating'?Number(b.dataset.val)<=Number(v):b.dataset.val===String(v))}
+for(const k of ['basket','taste','rating'])$(k).addEventListener('click',e=>{const b=e.target.closest('button');if(b){setSeg(k,b.dataset.val);hint()}});
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{
+  const f=$(b.dataset.s),d=parseFloat(b.dataset.d),v=(num(f.value)??0)+d;
+  f.value=Math.abs(d)<1?v.toFixed(1):Math.round(v);update()}));
+for(const id of ['dose','yield','grind','burr'])$(id).addEventListener('input',update);
+function update(){const d=num($('dose').value),y=num($('yield').value);$('ratio').textContent=d&&y?'1:'+(y/d).toFixed(1):'–';hint()}
+$('bean').addEventListener('change',()=>{if(editId)return;const last=[...shots].filter(s=>s.bean===$('bean').value.trim()).sort((a,b)=>b.ts-a.ts)[0];if(last)fill(last,false)});
+function fill(s,full){
+  $('bean').value=s.bean||'';$('roast').value=s.roast||'';
+  $('dose').value=s.dose!=null?Number(s.dose).toFixed(1):'';$('yield').value=s.yield??'';
+  $('grind').value=s.grind??'';$('burr').value=s.burr??'';
+  setSeg('basket',s.basket||'Çift');
+  if(full){setSeg('taste',s.taste??0);setSeg('rating',s.rating??3);$('notes').value=s.notes||'';curTime=s.time??null;drawRing(curTime);stopT()}
+  update();
+}
+function readForm(){
+  return{bean:$('bean').value.trim()||'Bilinmeyen',roast:$('roast').value,dose:num($('dose').value),yield:num($('yield').value),
+    time:curTime,grind:num($('grind').value),burr:num($('burr').value),basket:sel.basket,taste:Number(sel.taste),rating:Number(sel.rating),notes:$('notes').value.trim()}
+}
+function clearForm(){editId=null;curTime=null;stopT();drawRing(null);
+  $('formTitle').textContent='Çekirdek';$('del').hidden=true;$('save').textContent='Kaydet';
+  $('notes').value='';setSeg('taste',0);setSeg('rating',3);
+  const last=[...shots].sort((a,b)=>b.ts-a.ts)[0];if(last)fill(last,false);update()}
+$('save').addEventListener('click',async()=>{
+  if(tRun){curTime=Math.round((Date.now()-t0)/100)/10;stopT()}
+  const f=readForm();if(!f.dose||!f.yield){toast('Doz ve verim gerekli');return}
+  const old=editId&&shots.find(s=>s.id===editId);
+  const s={...f,id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:old?old.ts:Date.now()};
+  await put(s);toast(old?'Güncellendi':'Kaydedildi');clearForm();
+});
+$('reset').addEventListener('click',clearForm);
+$('del').addEventListener('click',()=>{const s=shots.find(x=>x.id===editId);if(!s)return;$('dlgMsg').textContent=s.bean+' · '+hm(s.ts)+' shot silinsin mi?';$('dlg').showModal()});
+$('dlgNo').addEventListener('click',()=>$('dlg').close());
+$('dlgOk').addEventListener('click',async()=>{$('dlg').close();const id=editId;clearForm();await remove(id);toast('Silindi')});
+function edit(id){const s=shots.find(x=>x.id===id);if(!s)return;editId=id;fill(s,true);$('formTitle').textContent='Düzenleniyor · '+dayKey(s.ts)+' '+hm(s.ts);
+  $('del').hidden=false;$('save').textContent='Güncelle';show('new');window.scrollTo({top:0})}
+
+/* hints */
+function advice(s){
+  const r=s.dose&&s.yield?s.yield/s.dose:null,out=[];
+  if(s.taste<0||(s.time!=null&&s.time<24))out.push('Ekşi ya da hızlı: öğütmeyi 1 kademe incelt (küçük numara).');
+  if(s.taste>0||(s.time!=null&&s.time>34))out.push('Acı ya da yavaş: öğütmeyi 1 kademe kalınlaştır (büyük numara).');
+  if(r&&(r<1.6||r>2.8))out.push('Oran 1:'+r.toFixed(1)+', genelde 1:1.8–1:2.5 arası iyi bir başlangıç.');
+  if(!out.length)out.push('Dengeli. Bir seferde tek değişkeni değiştir.');
+  return out.join(' ');
+}
+function hint(){$('liveHint').textContent=advice(readForm())}
+
+/* render */
+function itemRow(s){
+  const r=s.dose&&s.yield?(s.yield/s.dose).toFixed(1):'–';
+  return `<button class="item" type="button" data-id="${esc(s.id)}"><span class="sw" style="background:${tasteCol[s.taste]||'var(--line)'}"></span>
+  <span><b>${esc(s.bean)}</b><small>${hm(s.ts)} · ${esc(s.dose)}→${esc(s.yield)} g · 1:${r} · ${s.time!=null?esc(s.time)+' s':'–'} · öğ. ${esc(s.grind??'–')}</small></span>
+  <span class="r">${s.rating?esc(s.rating)+'★':''}</span></button>`;
+}
+const beans=()=>[...new Set(shots.map(s=>s.bean))].sort((a,b)=>a.localeCompare(b,'tr'));
+function fillSel(id,all){const el=$(id),v=el.value;el.innerHTML=(all?'<option value="">Hepsi</option>':'')+beans().map(b=>`<option>${esc(b)}</option>`).join('');if([...el.options].some(o=>o.value===v))el.value=v}
+function renderToday(){const k=dayKey(Date.now()),list=shots.filter(s=>dayKey(s.ts)===k).sort((a,b)=>b.ts-a.ts);
+  $('today').innerHTML=list.length?list.map(itemRow).join(''):'<div class="empty">Bugün henüz shot yok.</div>'}
+function renderHist(){
+  const b=$('hBean').value,q=$('hQ').value.toLowerCase();
+  const list=shots.filter(s=>(!b||s.bean===b)&&(!q||(s.bean+' '+s.notes).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+  const days={};for(const s of list)(days[dayKey(s.ts)]??=[]).push(s);
+  $('hist').innerHTML=Object.keys(days).length?Object.entries(days).map(([k,v])=>`<div class="dayh">${esc(fmtDay(k))}<span>${v.length} shot</span></div><div class="list">${v.map(itemRow).join('')}</div>`).join(''):'<div class="empty">Kayıt yok.</div>';
+}
+function renderTune(){
+  const b=$('tBean').value,list=shots.filter(s=>s.bean===b).sort((a,c)=>a.ts-c.ts);
+  if(!list.length){$('tune').innerHTML='<div class="empty">Önce birkaç shot kaydet.</div>';return}
+  const best=[...list].sort((a,c)=>(c.rating-a.rating)||(Math.abs(a.taste)-Math.abs(c.taste))||(c.ts-a.ts))[0];
+  const last=list[list.length-1],max=Math.max(45,...list.map(s=>s.time||0));
+  const roast=list.find(s=>s.roast)?.roast;
+  const age=roast?Math.round((Date.now()-new Date(roast+'T12:00'))/864e5):null;
+  $('tune').innerHTML=`
+  <h2>En iyi tarif</h2>
+  <div class="kpis">
+    <div class="kpi"><b>${esc(best.dose)}→${esc(best.yield)} g</b><span>1:${(best.yield/best.dose).toFixed(1)}</span></div>
+    <div class="kpi"><b>${best.time!=null?esc(best.time)+' s':'–'}</b><span>süre</span></div>
+    <div class="kpi"><b>${esc(best.grind??'–')} / ${esc(best.burr??'–')}</b><span>öğütme / iç burr</span></div>
+    <div class="kpi"><b>${esc(best.rating)}★</b><span>${esc(tasteTxt[best.taste])} · ${list.length} shot${age!=null?' · kavrum +'+age+' gün':''}</span></div>
+  </div>
+  <p class="hint">${esc(advice(last))}</p>
+  <h2>Süre geçmişi</h2>
+  <p class="hint">Yeşil bant 25–30 s. Renk tadı gösterir.</p>
+  <div class="bars">${list.slice(-25).map(s=>`<div class="b"><div><b>öğ. ${esc(s.grind??'–')}</b><br><small style="color:var(--ink-2)">${dayKey(s.ts).slice(5)}</small></div>
+    <div class="track"><div class="band" style="left:${25/max*100}%;width:${5/max*100}%"></div><div class="fill" style="width:${(s.time||0)/max*100}%;background:${tasteCol[s.taste]}"></div></div>
+    <div><b>${s.time!=null?esc(Math.round(s.time)):'–'}</b> s</div></div>`).join('')}</div>`;
+}
+function exportText(){
+  const b=$('eBean').value,f=$('eFmt').value,list=shots.filter(s=>!b||s.bean===b).sort((a,c)=>a.ts-c.ts);
+  if(f==='json')return JSON.stringify(list,null,1);
+  if(f==='csv'){const h=['tarih','saat','cekirdek','kavrum','doz_g','verim_g','oran','sure_s','ogutme','ic_burr','sepet','tat','puan','notlar'];
+    const q=v=>{v=String(v??'');return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    return [h.join(','),...list.map(s=>[dayKey(s.ts),hm(s.ts),s.bean,s.roast,s.dose,s.yield,s.dose?(s.yield/s.dose).toFixed(2):'',s.time,s.grind,s.burr,s.basket,tasteTxt[s.taste],s.rating,s.notes].map(q).join(','))].join('\n')}
+  const days={};for(const s of list)(days[dayKey(s.ts)]??=[]).push(s);
+  const cell=v=>String(v??'').replace(/\|/g,'\\|').replace(/\n/g,' ');
+  let md=`---\ntype: espresso-log\nmachine: Barista Express\n${b?'bean: "'+b.replace(/"/g,'')+'"\n':''}exported: ${dayKey(Date.now())}\n---\n\n# Espresso log${b?' · '+b:''}\n`;
+  for(const [k,v] of Object.entries(days)){
+    md+=`\n## ${k}\n\n| Saat | Çekirdek | Doz | Verim | Oran | Süre | Öğütme | Burr | Sepet | Tat | Puan | Notlar |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n`;
+    md+=v.map(s=>`| ${hm(s.ts)} | ${cell(s.bean)} | ${cell(s.dose)} g | ${cell(s.yield)} g | 1:${s.dose?(s.yield/s.dose).toFixed(1):''} | ${s.time!=null?cell(s.time)+' s':''} | ${cell(s.grind)} | ${cell(s.burr)} | ${cell(s.basket)} | ${tasteTxt[s.taste]||''} | ${'★'.repeat(s.rating||0)} | ${cell(s.notes)} |`).join('\n')+'\n';
+  }
+  return md;
+}
+function renderExp(){$('out').value=exportText()}
+function renderAll(){
+  $('beanList').innerHTML=beans().map(b=>`<option value="${esc(b)}">`).join('');
+  fillSel('hBean',true);fillSel('tBean',false);fillSel('eBean',true);
+  renderToday();renderHist();renderTune();renderExp();status();
+}
+$('hBean').addEventListener('change',renderHist);$('hQ').addEventListener('input',renderHist);
+$('tBean').addEventListener('change',renderTune);
+$('eBean').addEventListener('change',renderExp);$('eFmt').addEventListener('change',renderExp);
+document.addEventListener('click',e=>{const r=e.target.closest('.item');if(r)edit(r.dataset.id)});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').value);toast('Kopyalandı')}catch(e){$('out').select();toast('Seçildi, elle kopyala')}});
+$('doImp').addEventListener('click',async()=>{
+  let arr;try{arr=JSON.parse($('imp').value)}catch(e){toast('Geçersiz JSON');return}
+  if(!Array.isArray(arr)){toast('Liste bekleniyordu');return}
+  let n=0;for(const s of arr)if(s&&s.id&&s.ts){await put(s);n++}
+  $('imp').value='';toast(n+' shot içe aktarıldı');
+});
+
+/* tabs */
+function show(v){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='exp')renderExp()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+
+/* boot */
+loadLocal();setSeg('basket','Çift');setSeg('taste',0);setSeg('rating',3);renderAll();clearForm();
+status();
+}
+</script>
+</body>
+</html>
