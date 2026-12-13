@@ -340,7 +340,7 @@ function dayMd(k,list){
   const dz=Math.round(list.reduce((a,s)=>a+(+s.dose||0),0)*10)/10;
   const rt=list.filter(s=>s.rating),ort=rt.length?(rt.reduce((a,s)=>a+s.rating,0)/rt.length).toFixed(1):'';
   let md='---\ntype: espresso-gunluk\ndate: '+k+'\nmachine: Barista Express\nshots: '+list.length+'\ndoz_toplam: '+dz+'\nbeans: ['+bs.map(b=>'"'+b.replace(/"/g,'')+'"').join(', ')+']\ncssclasses: [kahve-gun]\n---\n\n';
-  md+='> [!kahve-gun] Espresso · '+k+'\n> **'+list.length+'** shot · **'+dz+'** g'+(ort?' · ort. **★ '+ort+'**':'')+' · '+bs.map(cell).join(', ')+'\n\n';
+  md+='> [!kahve-gun] Espresso · '+k+'\n> **'+list.length+'** shot · **'+(Math.round(dz/list.length*10)/10)+'** g / shot'+(ort?' · ort. **★ '+ort+'**':'')+' · '+bs.map(cell).join(', ')+'\n\n';
   md+='| Saat | Çekirdek | Doz | Verim | Oran | Süre | Öğütme | Burr | Sepet | Tat | Puan |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
   md+=list.map(s=>'| '+hm(s.ts)+' | '+cell(s.bean)+' | '+cell(s.dose)+' g | '+cell(s.yield)+' g | 1:'+r(s)+' | '+(s.time!=null?cell(s.time)+' s':'')+' | '+cell(s.grind)+' | '+cell(s.burr)+' | '+cell(s.basket)+' | '+(tasteTxt[s.taste]||'')+' | '+'★'.repeat(s.rating||0)+' |').join('\n')+'\n';
   const withNotes=list.filter(s=>s.notes);
