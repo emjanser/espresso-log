@@ -180,7 +180,7 @@ textarea.input{min-height:64px}
 </head>
 <body>
 <div class="bar">
-  <div class="brand"><h1>Espresso log</h1><small style="color:var(--ink-2);font-size:12px">v3</small><span id="status"></span></div>
+  <div class="brand"><h1>Espresso log</h1><small style="color:var(--ink-2);font-size:12px">v4</small><span id="status"></span></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-v="new" aria-selected="true">Shot</button>
     <button role="tab" data-v="hist" aria-selected="false">Geçmiş</button>
@@ -275,7 +275,8 @@ textarea.input{min-height:64px}
 <dialog id="dlg"><p id="dlgMsg" style="margin-top:0"></p><div class="acts"><button class="btn btn-danger" id="dlgOk">Sil</button><button class="btn" id="dlgNo">Vazgeç</button></div></dialog>
 <div id="toast" role="status"></div>
 <script>
-{
+(function(){
+'use strict';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='espresso-shots-v1';
@@ -449,7 +450,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 /* boot */
 loadLocal();setSeg('basket','Çift');setSeg('taste',0);setSeg('rating',3);renderAll();clearForm();
 status();
-}
+})();
 </script>
 </body>
 </html>
