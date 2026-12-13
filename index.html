@@ -266,7 +266,7 @@ textarea.input{min-height:64px}
       <h2>Obsidian bağlantısı</h2>
       <p class="hint" id="ghState">Bağlı değil. Shot'lar sadece bu cihazda.</p>
       <div class="field"><label class="lbl" for="ghToken">GitHub token (sadece bu iPad'de saklanır)</label><input class="input" id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-      <div class="row2"><div><label class="lbl" for="ghRepo">Repo</label><input class="input" id="ghRepo" value="emjanser/obsidian-notes" autocomplete="off"></div><div><label class="lbl" for="ghDir">Klasör</label><input class="input" id="ghDir" value="Kahve" autocomplete="off"></div></div>
+      <div class="row2"><div><label class="lbl" for="ghRepo">Repo</label><input class="input" id="ghRepo" value="emjanser/obsidian-notes" autocomplete="off"></div><div><label class="lbl" for="ghDir">Klasör</label><input class="input" id="ghDir" value="Hobiler/Kahve" autocomplete="off"></div></div>
       <div class="acts" style="margin-bottom:var(--s5)"><button class="btn btn-pri" id="ghSave" type="button" style="width:auto">Bağlan ve senkronla</button><button class="btn btn-ghost" id="ghOff" type="button">Bağlantıyı kaldır</button></div>
       <h2>Yedekten geri yükle</h2>
       <p class="hint">JSON yedeğini yapıştır. Aynı shot'lar güncellenir, yeniler eklenir.</p>
@@ -314,6 +314,7 @@ const LSG='espresso-gh-v1',LSP='espresso-pending-days',LSD='espresso-deleted';
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let gh=lsGet(LSG,null),syncing=Promise.resolve(),ghMsg='';
+if(gh&&gh.dir==='Kahve'){gh.dir='Hobiler/Kahve';lsSet(LSG,gh)}
 function b64e(str){const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b)}
 function b64d(b){const s=atob(b.replace(/\n/g,''));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)}
 function ghUrl(path){return 'https://api.github.com/repos/'+gh.repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/')}
@@ -375,7 +376,7 @@ async function syncNow(days){
 function queueSync(days){syncing=syncing.then(()=>syncNow(days));return syncing}
 $('ghSave').addEventListener('click',()=>{
   const token=$('ghToken').value.trim()||(gh&&gh.token)||'';
-  const repo=$('ghRepo').value.trim().replace(/^https:\/\/github.com\//,'');const dir=$('ghDir').value.trim().replace(/^\/+|\/+$/g,'')||'Kahve';
+  const repo=$('ghRepo').value.trim().replace(/^https:\/\/github.com\//,'');const dir=$('ghDir').value.trim().replace(/^\/+|\/+$/g,'')||'Hobiler/Kahve';
   if(!token||!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Token ve repo gerekli');return}
   gh={token,repo,dir};lsSet(LSG,gh);$('ghToken').value='';$('ghToken').placeholder='kayıtlı (değiştirmek için yeni token gir)';
   queueSync(shots.map(s=>dayKey(s.ts)));
